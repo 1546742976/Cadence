@@ -1,0 +1,46 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "调试 Cadence",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}\\Cadence.exe",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "gdb.exe",
+            "preLaunchTask": "编译 Cadence"
+        },
+        {
+            "name": "调试示例周",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}\\Cadence.exe",
+            "args": [
+                "--demo"
+            ],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "gdb.exe",
+            "preLaunchTask": "编译 Cadence"
+        },
+        {
+            "name": "调试测试用例",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}\\cadence-tests.exe",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "gdb.exe",
+            "preLaunchTask": "编译 Cadence 测试"
+        }
+    ]
+}

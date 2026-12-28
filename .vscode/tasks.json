@@ -2,6 +2,63 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "编译 Cadence",
+            "type": "process",
+            "command": "g++.exe",
+            "args": [
+                "-std=c++20",
+                "-Wall",
+                "-Wextra",
+                "-Wpedantic",
+                "-g",
+                "-finput-charset=UTF-8",
+                "-fexec-charset=UTF-8",
+                "-DUNICODE",
+                "-D_UNICODE",
+                "-DNOMINMAX",
+                "-static",
+                "-mwindows",
+                "-municode",
+                "src/app.cpp",
+                "src/forms.cpp",
+                "src/view.cpp",
+                "src/transfer.cpp",
+                "src/browser.cpp",
+                "src/planner.cpp",
+                "src/alarms.cpp",
+                "src/calendar.cpp",
+                "src/session.cpp",
+                "src/week.cpp",
+                "src/import.cpp",
+                "src/ics.cpp",
+                "src/xlsx.cpp",
+                "src/campus.cpp",
+                "-o",
+                "Cadence.exe",
+                "-lole32",
+                "-lxmllite",
+                "-luuid",
+                "-lgdiplus",
+                "-lshell32",
+                "-lcomctl32",
+                "-lcomdlg32",
+                "-lwinmm",
+                "-loleaut32",
+                "-lgdi32",
+                "-luser32"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
             "label": "编译 Cadence 测试",
             "type": "process",
             "command": "g++.exe",
@@ -26,6 +83,7 @@
                 "src/import.cpp",
                 "src/ics.cpp",
                 "src/xlsx.cpp",
+                "src/campus.cpp",
                 "-o",
                 "cadence-tests.exe",
                 "-lole32",
@@ -52,6 +110,136 @@
                 "kind": "test",
                 "isDefault": true
             }
+        },
+        {
+            "label": "编译 Cadence 窗口测试",
+            "type": "process",
+            "command": "g++.exe",
+            "args": [
+                "-std=c++20",
+                "-Wall",
+                "-Wextra",
+                "-Wpedantic",
+                "-finput-charset=UTF-8",
+                "-fexec-charset=UTF-8",
+                "-DUNICODE",
+                "-D_UNICODE",
+                "-DNOMINMAX",
+                "-static",
+                "tests/window_check.cpp",
+                "-lgdiplus",
+                "-lgdi32",
+                "-luser32",
+                "-o",
+                "cadence-window-tests.exe"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "运行 Cadence 窗口测试",
+            "type": "process",
+            "command": "${workspaceFolder}\\cadence-window-tests.exe",
+            "dependsOn": [
+                "编译 Cadence",
+                "编译 Cadence 窗口测试"
+            ],
+            "dependsOrder": "sequence",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "编译 Cadence 周历预览测试",
+            "type": "process",
+            "command": "g++.exe",
+            "args": [
+                "-std=c++20",
+                "-Wall",
+                "-Wextra",
+                "-Wpedantic",
+                "-finput-charset=UTF-8",
+                "-fexec-charset=UTF-8",
+                "-DUNICODE",
+                "-D_UNICODE",
+                "-DNOMINMAX",
+                "-static",
+                "tests/preview.cpp",
+                "src/view.cpp",
+                "src/week.cpp",
+                "src/planner.cpp",
+                "src/calendar.cpp",
+                "-lgdiplus",
+                "-lgdi32",
+                "-lole32",
+                "-o",
+                "cadence-preview.exe"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "运行 Cadence 周历预览测试",
+            "type": "process",
+            "command": "${workspaceFolder}\\cadence-preview.exe",
+            "dependsOn": "编译 Cadence 周历预览测试",
+            "dependsOrder": "sequence",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "编译 Cadence 表格样例生成器",
+            "type": "process",
+            "command": "g++.exe",
+            "args": [
+                "-std=c++20",
+                "-Wall",
+                "-Wextra",
+                "-Wpedantic",
+                "-finput-charset=UTF-8",
+                "-fexec-charset=UTF-8",
+                "-DUNICODE",
+                "-D_UNICODE",
+                "-DNOMINMAX",
+                "-static",
+                "tests/make_fixture.cpp",
+                "-lole32",
+                "-lurlmon",
+                "-luuid",
+                "-o",
+                "cadence-fixture.exe"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "运行 Cadence 表格样例生成器",
+            "type": "process",
+            "command": "${workspaceFolder}\\cadence-fixture.exe",
+            "dependsOn": "编译 Cadence 表格样例生成器",
+            "dependsOrder": "sequence",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
+            "group": "test"
         }
     ]
 }

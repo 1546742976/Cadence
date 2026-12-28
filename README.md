@@ -1,18 +1,36 @@
 # Cadence
 
-Windows 学生日程助手。把课程和考试固定在周历上，自动为作业找空档，留出考前出发时间。
+Windows 学生日程助手。先在周历上固定课程和考试，再把作业排进空档。考试前默认留一小时出发，到点响铃。
 
-[开发方案](docs/方案.md) · [验收场景](docs/验收.md) · [MITNC-1.1](LICENSE)
+[开发方案](docs/方案.md) · [验收场景](docs/验收.md) · [三平台联调表](docs/平台联调.md) · [MITNC-1.1](LICENSE)
 
-## 在 VS Code 中跑测试
+## 先跑一遍
 
-安装 C/C++ 扩展，使用支持 C++20 的 64 位 MinGW-w64，确保终端可以找到 `g++.exe`。直接打开本仓库目录，执行「终端 → 运行测试任务」。也可以在仓库根目录的 PowerShell 终端运行以下两行。
+1. 在 Windows 上用 VS Code 打开仓库根目录。安装 C/C++ 扩展，确认终端能找到支持 C++20 的 MinGW-w64 `g++.exe`。调试还需要 `gdb.exe`。
+2. 按 **Ctrl + Shift + B** 编译。生成的 `Cadence.exe` 在仓库根目录，双击即可打开。
+3. 点「体验示例」，查看一场考试和几份作业如何排在同一周。退出示例后回到个人日程，示例里的改动不会保存。
+4. 选「新建日程」录入一门课，再新建作业，填截止时间和需要的分钟数。右键作业时段可锁定或解锁，单击可以更新进度。
 
-```powershell
-g++.exe -std=c++20 -Wall -Wextra -Wpedantic -DUNICODE -D_UNICODE -DNOMINMAX -static tests/main.cpp src/planner.cpp src/alarms.cpp src/calendar.cpp src/session.cpp src/week.cpp src/import.cpp src/ics.cpp src/xlsx.cpp -lole32 -lxmllite -luuid -o cadence-tests.exe
-.\cadence-tests.exe
-```
+用 **F5** 调试时，可在「运行和调试」中选择个人日程、示例周或测试用例。工程在 Windows 64 位、MinGW-w64 g++ 16.1.0 下验证。
 
-[CSV](examples/week.csv)、[日历](examples/week.ics)和 [Excel](examples/week.xlsx) 包含同一场虚构考试，适合检验去重。请从项目根目录运行测试，以便读取这三个文件。
+## 录入和提醒
 
-测试使用虚构日程和指定时间。它们不会修改系统时钟、发出真实的闹铃或连接学校账号。
+- **手动录入**支持每周重复。作业可分段或连续完成，空档不够时右侧显示缺少的分钟数。
+- **文件导入**支持 [CSV](examples/week.csv)、[ICS](examples/week.ics) 和 [XLSX](examples/week.xlsx)。表格按样例的表头准备，Excel 读取 `sheet1`，CSV 使用 UTF-8。ICS 支持明确的起止时间及有限次的按周重复。带 Z 的时间转换为北京时间。
+- **一键同步**读取学生自己打开的校园日程页。导入前核对变化，取消会保留原日程。三平台目前通过了样例解析检查，真实登录页面仍需按[联调表](docs/平台联调.md)逐项核对。
+- **提醒**默认在考试前 60 分钟响铃，普通日程前 10 分钟和未完成作业截止前 60 分钟弹窗。这三个提前量可单独改。电脑休眠或程序退出期间无法响铃，恢复后未开考的考试会补提醒。
+
+点窗口关闭按钮后程序留在托盘。双击托盘图标恢复，右键菜单或 **Ctrl + Q** 完全退出。个人数据默认在 `%LOCALAPPDATA%\Cadence\calendar.state`。用 `Cadence.exe --portable` 启动时，数据写入当前工作目录。用 `Cadence.exe --demo` 可直接打开示例周。
+
+## 运行测试
+
+打开 VS Code 的「终端 → 运行任务」，按下表选任务。每个入口都包含所需的编译步骤。
+
+| 任务 | 检查内容 |
+| --- | --- |
+| 运行 Cadence 测试 | 排程、闹钟、保存、周视图、三种文件和三平台样例 |
+| 运行 Cadence 窗口测试 | 在 `build` 下用独立目录启动程序，检查录入、进度、示例隔离和托盘。先退出已打开的 Cadence |
+| 运行 Cadence 周历预览测试 | 检查四组窗口尺寸和缩放下的主要按钮，在 `build` 输出预览图 |
+| 运行 Cadence 表格样例生成器 | 在 `build/week.xlsx` 生成带日期、时间和共享字符串的 Excel 测试文件 |
+
+测试使用虚构日程，不连接个人学校账号，不改系统时间。运行测试时保持仓库根目录为工作目录，便于读取 `examples`。

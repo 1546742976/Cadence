@@ -4,6 +4,7 @@
 #include "../src/session.hpp"
 #include "../src/week.hpp"
 #include "../src/import.hpp"
+#include "../src/campus.hpp"
 #include <chrono>
 #include <fstream>
 #include <algorithm>
@@ -258,11 +259,47 @@ void mergeFiles() {
           "accepting new time replaces the prior exam and its alarm");
 }
 
+void schools() {
+    Minute d=*parseDay(L"2027-01-12");
+    auto exam=readPage(Portal::Office,L"考试安排\n数字电路 2027-01-12 09:00-11:00 教学楼 205",d-2*Day);
+    auto hw=readPage(Portal::Study,L"作业列表\n实验报告\n截止时间：2027-01-12 17:00\n未交",d-2*Day);
+    auto lesson=readPage(Portal::Flight,L"大学英语\t2027年1月12日\t14:00 至 15:40\t教室 201",d-2*Day);
+    check(exam.items.size()==1 && exam.items[0].kind==Kind::Exam &&
+          exam.items[0].start==d+540 && exam.items[0].place==L"教学楼 205",
+          "AAO dated exam text keeps time and room");
+    check(hw.items.size()==1 && hw.items[0].kind==Kind::Task &&
+          hw.items[0].end==d+1020 && hw.items[0].title==L"实验报告",
+          "Chaoxing deadline uses the preceding assignment name");
+    check(lesson.items.size()==1 && lesson.items[0].kind==Kind::Course &&
+          lesson.items[0].start==d+840 && lesson.items[0].end==d+940,
+          "Feitian lesson text accepts Chinese dates");
+    check(readPage(Portal::Office,L"统一身份认证\n请输入学生账号登录",d).items.empty() &&
+          portalFor(L"https://ft.nuaa.edu.cn/app")==Portal::Flight &&
+          portalFor(L"https://mooc1.chaoxing.com/item")==Portal::Study &&
+          portalFor(L"https://aao-eas.nuaa.edu.cn.example.org/")==Portal::Unknown,
+          "login screen or unrelated site imports nothing");
+}
+
+void campusTimetable() {
+    const Minute mon=*parseDay(L"2026-09-07");
+    auto text=L"模拟电路 星期二 第1-2节 第1-8周 教学楼 101";
+    auto mainCampus=readPage(Portal::Office,text,mon,{mon,false});
+    auto lake=readPage(Portal::Office,text,mon,{mon,true});
+    check(mainCampus.items.size()==1 && mainCampus.items[0].start==mon+Day+480 &&
+          mainCampus.items[0].end==mon+Day+585 && mainCampus.items[0].weeks==8 &&
+          lake.items.size()==1 && lake.items[0].start==mon+Day+510 && lake.items[0].end==mon+Day+615,
+          "week-based course uses the selected campus bell schedule");
+    check(readPage(Portal::Office,text,mon).items.empty(),
+          "week-only course will not guess term start");
+}
+
 } // namespace
 
 int main() {
     try {
         planning();
+        campusTimetable();
+        schools();
         mergeFiles();
         sampleFiles();
         icsCalendar();
