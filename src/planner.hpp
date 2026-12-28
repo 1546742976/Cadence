@@ -21,6 +21,7 @@ struct Item {
     int done = 0;
     bool important = false, split = true;
     int weeks = 1;                 // 连续每周重复的次数，含第一周
+    std::wstring place{}, source{}, uid{};
 };
 
 struct Block {

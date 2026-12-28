@@ -1,4 +1,11 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
 #include "../src/planner.hpp"
+#include "../src/calendar.hpp"
+#include "../src/session.hpp"
+#include "../src/week.hpp"
+#include "../src/import.hpp"
+#include <chrono>
+#include <fstream>
 #include <algorithm>
 #include <iostream>
 #include <stdexcept>
@@ -23,7 +30,6 @@ void planning() {
     auto plan = arrange(book, hour(8));
     check(plan.blocks == Blocks{{2, hour(10), hour(11)}},
           "09:00 exam reserves 08:00-10:00 for travel and the exam");
-}
 }
 
 void deadlines() {
@@ -129,9 +135,142 @@ void normalAlerts() {
           "configurable alarm, 10 minute start and 60 minute pending deadline alerts");
 }
 
+void calendarDates() {
+    auto day = parseDay(L"2027-01-03");
+    check(day && dayText(monday(*day)) == L"2026-12-28" &&
+          dayText(*day+Day) == L"2027-01-04" &&
+          !parseDay(L"2027-02-29") && parseDay(L"2028/2/29") &&
+          parseTime(L"08:05") == 485 && parseTime(L"8:60") == -1 &&
+          clockText(*day+485) == L"08:05",
+          "week crosses New Year, leap-day and minute boundaries");
+}
+
+void keepData() {
+    auto path = std::filesystem::current_path() /
+                (L"cadence-" + std::to_wstring(std::chrono::steady_clock::now().time_since_epoch().count()) + L".state");
+    Session a;
+    a.book.items = {{1,Kind::Task,L"复习 \"C++\" 第三章",0,900,75,15,true}};
+    a.book.items[0].place = L"图书馆 B201";
+    a.book.locks = {{1,600,660}};
+    a.book.rules.startLead = 15;
+    a.log[{1,600,Bell::Start}] = 598;
+    a.rebuild(480);
+    Session b;
+    check(save(a,path), "write a session to a writable folder");
+    check(load(b,path) && b.book.items.size()==1 &&
+          b.book.items[0].title == a.book.items[0].title &&
+          b.book.items[0].place == L"图书馆 B201" && b.book.rules.startLead == 15 &&
+          b.plan.blocks == a.book.locks && a.log == b.log,
+          "restart keeps Chinese text, quotes, locks, preferences and snooze");
+    { std::ofstream broken(path); broken << "partial"; }
+    check(!load(b,path) && b.book.items.size()==1, "invalid file keeps prior data intact");
+    std::filesystem::remove(path);
+}
+
+void newCourse() {
+    Session s;
+    Item assignment{0,Kind::Task,L"写报告",0,900,60};
+    check(s.put(assignment,480)==Change::Ok && s.plan.blocks==Blocks{{1,480,540}},
+          "create task, assign id, schedule immediately");
+    auto b = s.plan.blocks.front();
+    s.toggle(b,480);
+    Item exam{0,Kind::Exam,L"考试",540,660};
+    check(s.put(exam,480)==Change::Locked && s.book.items.size()==1 &&
+          s.plan.blocks==Blocks{b}, "new exam cannot silently move a locked block");
+    check(s.put(exam,480,true)==Change::Ok && s.book.locks.empty() &&
+          s.plan.blocks==Blocks{{1,660,720}}, "confirm unlock then reschedule");
+    s.erase(2,480);
+    check(s.plan.blocks==Blocks{{1,480,540}}, "delete exam releases travel time");
+}
+
+void weekCards() {
+    Session s;
+    auto day = *parseDay(L"2026-12-28");
+    s.book.items={{1,Kind::Course,L"实验",day+500,day+600},
+                  {2,Kind::Exam,L"线代",day+540,day+630},
+                  {3,Kind::Event,L"跨日",day+1420,day+1480}};
+    auto w=weekView(s,day);
+    check(w.cards.size()==5 && w.first<=0 && w.last==1440 &&
+          w.cards[0].columns == 2 && w.cards[1].column == 1 &&
+          w.cards.back().block.start == day+Day, "overlap uses two lanes and overnight event spans two days");
+}
+
+void csvRows() {
+    auto csv=readCsv(L"类型,名称,日期,开始,结束,地点,预计分钟,重复周数,标星,允许分段,编号\r\n"
+                     L"考试,\"数学,上\",2027/1/12,09:00,11:00,教室 102,,,,,M-1\r\n"
+                     L"作业,报告,2027/1/10,08:00,22:00,,90,1,是,否,T-2\n"
+                     L"课程,无效,2027/1/40,10:00,11:00,,,,,,\n");
+    check(csv.items.size()==2 && csv.errors.size()==1 && csv.items[0].title==L"数学,上" &&
+          csv.items[0].kind==Kind::Exam && csv.items[1].minutes==90 && csv.items[1].important &&
+          !csv.items[1].split && csv.items[0].uid==L"M-1",
+          "CSV quoted commas, task preferences and invalid-row reporting");
+}
+
+void icsCalendar() {
+    auto batch=readIcs(L"BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:math-exam\r\n"
+        L"SUMMARY:期末考\r\n 试\\,高数\r\nDTSTART:20270112T010000Z\r\n"
+        L"DTEND:20270112T030000Z\r\nLOCATION:教室 101\r\nEND:VEVENT\r\n"
+        L"BEGIN:VEVENT\r\nSUMMARY:体育课\r\nDTSTART;TZID=Asia/Shanghai:20270112T150000\r\n"
+        L"DTEND;TZID=Asia/Shanghai:20270112T163000\r\nRRULE:FREQ=WEEKLY;COUNT=8\r\n"
+        L"END:VEVENT\r\nEND:VCALENDAR\r\n");
+    check(batch.items.size()==2 && batch.items[0].title==L"期末考试,高数" &&
+          batch.items[0].kind==Kind::Exam && batch.items[0].start==*parseDay(L"2027-01-12")+540 &&
+          batch.items[1].weeks==8 && batch.items[1].kind==Kind::Course,
+          "ICS folded lines, UTC conversion to Beijing and eight weekly classes");
+}
+
+void sampleFiles() {
+    for(auto ext:{L".xlsx",L".csv",L".ics"}) {
+        auto data=readFile(std::filesystem::path(L"examples")/(std::wstring(L"week")+ext));
+        if(data.items.empty() && !data.errors.empty()) std::cerr << toUTF8(data.errors.front()) << '\n';
+        check(!data.items.empty() && data.items.front().title==L"数字电路考试" &&
+              data.items.front().start==*parseDay(L"2027-01-12")+540 &&
+              data.items.front().end==*parseDay(L"2027-01-12")+660 &&
+              data.items.front().kind==Kind::Exam && data.items.front().place==L"教学楼 205" &&
+              data.errors.empty(), toUTF8(std::wstring(L"read example ")+ext).c_str());
+    }
+}
+
+void mergeFiles() {
+    Session s;
+    const auto day=*parseDay(L"2027-01-12");
+    for(auto ext:{L".csv",L".ics",L".xlsx"}) {
+        auto batch=readFile(std::filesystem::path(L"examples")/(std::wstring(L"week")+ext));
+        for(auto& item:batch.items) {
+            auto match=compare(s.book,item);
+            if(match.type==MatchType::New) s.put(item,day+400);
+            else if(match.type!=MatchType::Same) throw std::runtime_error("unexpected conflict");
+        }
+    }
+    check(s.book.items.size()==4 && poll(s.book,{},day+480,s.log)==Notices{{1,day+540,Bell::Exam}},
+          "same exam across all three file types creates one alarm");
+    Item update=s.book.items[0];
+    update.id=0;
+    update.source=L"南航教务";
+    update.start+=60; update.end+=60;
+    auto change=compare(s.book,update);
+    check(change.type==MatchType::Conflict && change.id==1 && s.book.items[0].start==day+540,
+          "preview of a rescheduled exam leaves the original untouched");
+    update.id=change.id;
+    s.put(update,day+480);
+    check(s.book.items.size()==4 && poll(s.book,{},day+480,s.log).empty() &&
+          poll(s.book,{},day+540,s.log)==Notices{{1,day+600,Bell::Exam}},
+          "accepting new time replaces the prior exam and its alarm");
+}
+
+} // namespace
+
 int main() {
     try {
         planning();
+        mergeFiles();
+        sampleFiles();
+        icsCalendar();
+        csvRows();
+        weekCards();
+        newCourse();
+        keepData();
+        calendarDates();
         normalAlerts();
         wake();
         moveExam();

@@ -20,8 +20,17 @@
                 "tests/main.cpp",
                 "src/planner.cpp",
                 "src/alarms.cpp",
+                "src/calendar.cpp",
+                "src/session.cpp",
+                "src/week.cpp",
+                "src/import.cpp",
+                "src/ics.cpp",
+                "src/xlsx.cpp",
                 "-o",
-                "cadence-tests.exe"
+                "cadence-tests.exe",
+                "-lole32",
+                "-lxmllite",
+                "-luuid"
             ],
             "options": {
                 "cwd": "${workspaceFolder}"
