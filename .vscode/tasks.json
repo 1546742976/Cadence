@@ -1,0 +1,48 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "编译 Cadence 测试",
+            "type": "process",
+            "command": "g++.exe",
+            "args": [
+                "-std=c++20",
+                "-Wall",
+                "-Wextra",
+                "-Wpedantic",
+                "-g",
+                "-finput-charset=UTF-8",
+                "-fexec-charset=UTF-8",
+                "-DUNICODE",
+                "-D_UNICODE",
+                "-DNOMINMAX",
+                "-static",
+                "tests/main.cpp",
+                "src/planner.cpp",
+                "src/alarms.cpp",
+                "-o",
+                "cadence-tests.exe"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "运行 Cadence 测试",
+            "type": "process",
+            "command": "${workspaceFolder}\\cadence-tests.exe",
+            "dependsOn": "编译 Cadence 测试",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            }
+        }
+    ]
+}
