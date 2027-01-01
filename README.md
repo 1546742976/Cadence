@@ -1,5 +1,9 @@
 # Cadence
 
+**作者：ThomasYx**
+
+<!-- ThomasYx -->
+
 Windows 学生日程助手。先在周历上固定课程和考试，再把作业排进空档。考试前默认留一小时出发，到点响铃。
 
 [开发方案](docs/方案.md) · [验收场景](docs/验收.md) · [三平台联调表](docs/平台联调.md) · [MITNC-1.1](LICENSE)
